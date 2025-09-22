@@ -1,0 +1,104 @@
+﻿@page "/notes"
+@using BlazorApp1.Models
+@using BlazorApp1.Services
+@inject INoteService NoteService
+@rendermode InteractiveServer
+
+<PageTitle>Notes</PageTitle>
+
+<h1>Notes</h1>
+
+<EditForm Model="@newNote" OnValidSubmit="CreateNote">
+    <input @bind="newNote.Title" placeholder="Title" class="form-control" />
+    <br />
+    <textarea @bind="newNote.Content" placeholder="Content" class="form-control" />
+    <br />
+    <select @bind="newNote.Priority" class="form-select">
+        @foreach (Priority p in Enum.GetValues(typeof(Priority)))
+        {
+            <option value="@p">@p</option>
+        }
+    </select>
+    <br />
+    <button type="submit">Add Note</button>
+</EditForm>
+
+<hr />
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Content</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var note in notes)
+        {
+            <tr style="background-color:@GetColor(note.Priority);">
+                @* <td>@note.Id</td> *@
+                <td>
+                    <input @bind="note.Title" class="form-control" />
+                </td>
+                <td>
+                    <input @bind="note.Content" class="form-control" />
+                </td>
+                <td>
+                    <select @bind="note.Priority" class="form-select">
+                        @foreach (Priority p in Enum.GetValues(typeof(Priority)))
+                        {
+                            <option value="@p">@p</option>
+                        }
+                    </select>
+                </td>
+                <td>
+                    <button @onclick="@(() => UpdateNote(note))">Save</button>
+                    <button @onclick="@(() => DeleteNote(note.Id))">Delete</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private Note newNote = new();
+    private List<Note> notes = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        notes = await NoteService.GetNotesAsync();
+    }
+
+    private async Task CreateNote()
+    {
+        newNote.CreatedAt = DateTime.UtcNow;
+        await NoteService.AddNoteAsync(newNote);
+        newNote = new();
+        notes = await NoteService.GetNotesAsync();
+    }
+
+    private async Task UpdateNote(Note note)
+    {
+        await NoteService.UpdateNoteAsync(note);
+        notes = await NoteService.GetNotesAsync();
+    }
+
+    private async Task DeleteNote(int id)
+    {
+        await NoteService.DeleteNoteAsync(id);
+        notes = await NoteService.GetNotesAsync();
+    }
+
+    private string GetColor(Priority priority)
+    {
+        switch(priority)
+        {
+            case Priority.Low:
+                return "green";
+            case Priority.Medium:
+                return "orange";
+            default:
+                return "red";
+        }
+    }
+}
